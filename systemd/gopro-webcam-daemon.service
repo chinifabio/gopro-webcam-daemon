@@ -1,0 +1,13 @@
+[Unit]
+Description=GoPro USB Webcam Daemon
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/gopro-webcam-daemon
+Restart=on-failure
+RestartSec=2
+Environment=RUST_LOG=info
+
+[Install]
+WantedBy=default.target
