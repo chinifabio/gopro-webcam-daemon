@@ -41,20 +41,32 @@ pub fn build_ffmpeg_args(config: &Config, video_device: &Path) -> Vec<String> {
         "-loglevel".to_string(),
         "warning".to_string(),
         "-fflags".to_string(),
-        "nobuffer".to_string(),
+        "+nobuffer+discardcorrupt".to_string(),
         "-flags".to_string(),
         "low_delay".to_string(),
+        "-max_delay".to_string(),
+        "0".to_string(),
+        // Upper bounds only: probing stops as soon as the first keyframe's SPS/PPS arrives.
         "-probesize".to_string(),
-        "32768".to_string(),
+        "2000000".to_string(),
         "-analyzeduration".to_string(),
-        "500000".to_string(),
-        "-i".to_string(),
-        format!(
-            "udp://0.0.0.0:{}?overrun_nonfatal=1&fifo_size=50000000",
-            config.udp_port
-        ),
-        "-an".to_string(),
+        "2000000".to_string(),
+        // Single-threaded decoding avoids frame-threading queues that add hundreds of ms of lag.
+        "-threads".to_string(),
+        "1".to_string(),
     ];
+
+    if config.protocol.eq_ignore_ascii_case("TS") {
+        args.push("-f".to_string());
+        args.push("mpegts".to_string());
+    }
+
+    args.push("-i".to_string());
+    args.push(format!(
+        "udp://0.0.0.0:{}?fifo_size=0&buffer_size=262144",
+        config.udp_port
+    ));
+    args.push("-an".to_string());
 
     let filters = build_video_filters(config);
     if !filters.is_empty() {
@@ -62,6 +74,8 @@ pub fn build_ffmpeg_args(config: &Config, video_device: &Path) -> Vec<String> {
         args.push(filters.join(","));
     }
 
+    args.push("-fps_mode".to_string());
+    args.push("passthrough".to_string());
     args.push("-pix_fmt".to_string());
     args.push(config.pixel_format.clone());
     args.push("-f".to_string());
@@ -146,6 +160,41 @@ mod tests {
         let args = build_ffmpeg_args(&cfg, Path::new("/dev/video0"));
         assert!(!args.iter().any(|a| a == "-vf"));
         assert_eq!(args.last().map(String::as_str), Some("/dev/video0"));
+    }
+
+    #[test]
+    fn includes_low_latency_flags_for_ts_stream() {
+        let cfg = Config::default();
+        let args = build_ffmpeg_args(&cfg, Path::new("/dev/video0"));
+        let i_pos = args.iter().position(|a| a == "-i").expect("missing -i");
+
+        let assert_pair_before_input = |flag: &str, value: &str| {
+            let pos = args
+                .iter()
+                .position(|a| a == flag)
+                .unwrap_or_else(|| panic!("missing {flag}"));
+            assert!(pos < i_pos, "{flag} must appear before -i");
+            assert_eq!(args[pos + 1], value);
+        };
+
+        assert!(!args.iter().any(|a| a == "-avioflags"));
+        assert_pair_before_input("-fflags", "+nobuffer+discardcorrupt");
+        assert_pair_before_input("-flags", "low_delay");
+        assert_pair_before_input("-max_delay", "0");
+        assert_pair_before_input("-probesize", "2000000");
+        assert_pair_before_input("-analyzeduration", "2000000");
+        assert_pair_before_input("-threads", "1");
+        assert_pair_before_input("-f", "mpegts");
+        assert_eq!(
+            args[i_pos + 1],
+            "udp://0.0.0.0:8554?fifo_size=0&buffer_size=262144"
+        );
+
+        let fps_pos = args
+            .iter()
+            .position(|a| a == "-fps_mode")
+            .expect("missing -fps_mode");
+        assert_eq!(args[fps_pos + 1], "passthrough");
     }
 
     #[test]
