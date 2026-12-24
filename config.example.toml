@@ -1,0 +1,48 @@
+# gopro-webcam-daemon configuration
+#
+# Default location: ~/.config/gopro-webcam-daemon/config.toml
+# Override location with GOPRO_CONFIG=/path/to/config.toml.
+#
+# Configuration is read at startup. After making changes, run:
+#   just restart
+
+[gopro]
+# Camera protocol strategy:
+#   "auto" (default: detect via /gopro/camera/info or /gp/gpControl/info),
+#   "hero8", "hero9", "hero10", "hero11", "hero12", "hero13", "open_gopro"
+strategy = "auto"
+
+# Output resolution: "480p", "720p", "1080p", or raw Open GoPro enum code (4, 7, 12).
+resolution = "1080p"
+
+# Field of view / digital lens: "wide", "narrow", "superview", "linear", or raw enum code.
+fov = "wide"
+
+# Streaming protocol: "TS" (MPEG-TS over UDP) or "RTSP".
+protocol = "TS"
+
+# UDP port for the incoming GoPro stream.
+udp_port = 8554
+
+# Interval (seconds) between keep-alive requests.
+keepalive_secs = 5
+
+[video]
+# Optional explicit v4l2loopback device path (auto-detected via sysfs when unset).
+# device = "/dev/video0"
+
+# Output pixel format passed to ffmpeg (yuv420p works best with browsers/OBS).
+pixel_format = "yuv420p"
+
+# Optional output resize in "WxH" format (e.g. "1280x720").
+# scale = "1280x720"
+
+# Optional output frame rate limit (e.g. 30).
+# fps = 30
+
+# Mirror image horizontally / vertically.
+hflip = false
+vflip = false
+
+# Optional extra ffmpeg -vf filter expression appended after the built-in filters.
+# extra_vf = "eq=brightness=0.05"

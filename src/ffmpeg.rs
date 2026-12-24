@@ -8,13 +8,35 @@ use tokio::process::{Child, Command};
 use tokio::task::JoinHandle;
 use tracing::{debug, info, warn};
 
+use crate::config::Config;
+
 pub struct FfmpegProcess {
     pub child: Child,
     stderr_task: JoinHandle<()>,
 }
 
-pub fn build_ffmpeg_args(udp_port: u16, pixel_format: &str, video_device: &Path) -> Vec<String> {
-    vec![
+fn build_video_filters(config: &Config) -> Vec<String> {
+    let mut filters = Vec::new();
+    if let Some((w, h)) = config.video_scale {
+        filters.push(format!("scale={w}:{h}"));
+    }
+    if config.video_hflip {
+        filters.push("hflip".to_string());
+    }
+    if config.video_vflip {
+        filters.push("vflip".to_string());
+    }
+    if let Some(fps) = config.video_fps {
+        filters.push(format!("fps={fps}"));
+    }
+    if let Some(ref extra) = config.video_extra_vf {
+        filters.push(extra.clone());
+    }
+    filters
+}
+
+pub fn build_ffmpeg_args(config: &Config, video_device: &Path) -> Vec<String> {
+    let mut args = vec![
         "-hide_banner".to_string(),
         "-loglevel".to_string(),
         "warning".to_string(),
@@ -27,23 +49,36 @@ pub fn build_ffmpeg_args(udp_port: u16, pixel_format: &str, video_device: &Path)
         "-analyzeduration".to_string(),
         "500000".to_string(),
         "-i".to_string(),
-        format!("udp://0.0.0.0:{udp_port}?overrun_nonfatal=1&fifo_size=50000000"),
+        format!(
+            "udp://0.0.0.0:{}?overrun_nonfatal=1&fifo_size=50000000",
+            config.udp_port
+        ),
         "-an".to_string(),
-        "-pix_fmt".to_string(),
-        pixel_format.to_string(),
-        "-f".to_string(),
-        "v4l2".to_string(),
-        video_device.to_string_lossy().to_string(),
-    ]
+    ];
+
+    let filters = build_video_filters(config);
+    if !filters.is_empty() {
+        args.push("-vf".to_string());
+        args.push(filters.join(","));
+    }
+
+    args.push("-pix_fmt".to_string());
+    args.push(config.pixel_format.clone());
+    args.push("-f".to_string());
+    args.push("v4l2".to_string());
+    args.push(video_device.to_string_lossy().to_string());
+    args
 }
 
-pub fn spawn_ffmpeg(
-    udp_port: u16,
-    pixel_format: &str,
-    video_device: &Path,
-) -> io::Result<FfmpegProcess> {
-    let args = build_ffmpeg_args(udp_port, pixel_format, video_device);
-    info!(device = %video_device.display(), udp_port, %pixel_format, "Spawning ffmpeg");
+pub fn spawn_ffmpeg(config: &Config, video_device: &Path) -> io::Result<FfmpegProcess> {
+    let args = build_ffmpeg_args(config, video_device);
+    info!(
+        device = %video_device.display(),
+        udp_port = config.udp_port,
+        pixel_format = %config.pixel_format,
+        "Spawning ffmpeg"
+    );
+    debug!(?args, "ffmpeg arguments");
 
     let mut child = Command::new("ffmpeg")
         .args(&args)
@@ -98,5 +133,42 @@ impl FfmpegProcess {
         }
 
         let _ = tokio::time::timeout(Duration::from_millis(500), self.stderr_task).await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn omits_vf_when_no_filters_configured() {
+        let cfg = Config::default();
+        let args = build_ffmpeg_args(&cfg, Path::new("/dev/video0"));
+        assert!(!args.iter().any(|a| a == "-vf"));
+        assert_eq!(args.last().map(String::as_str), Some("/dev/video0"));
+    }
+
+    #[test]
+    fn builds_full_video_filter_chain_in_order() {
+        let cfg = Config {
+            video_scale: Some((1280, 720)),
+            video_hflip: true,
+            video_vflip: true,
+            video_fps: Some(30),
+            video_extra_vf: Some("eq=brightness=0.05".to_string()),
+            ..Config::default()
+        };
+        let args = build_ffmpeg_args(&cfg, Path::new("/dev/video2"));
+        let vf_pos = args.iter().position(|a| a == "-vf").expect("missing -vf");
+        assert_eq!(
+            args[vf_pos + 1],
+            "scale=1280:720,hflip,vflip,fps=30,eq=brightness=0.05"
+        );
+        let an_pos = args.iter().position(|a| a == "-an").expect("missing -an");
+        let pix_pos = args
+            .iter()
+            .position(|a| a == "-pix_fmt")
+            .expect("missing -pix_fmt");
+        assert!(an_pos < vf_pos && vf_pos < pix_pos);
     }
 }

@@ -27,23 +27,63 @@ This daemon runs strictly in userspace (`systemd --user`, no root, no `CAP_NET_A
 ```bash
 just check      # Verify cargo, ffmpeg, systemd --user, v4l2loopback, exclusive_caps, rw access
 just build      # Build release binary
-just install    # Run check, build, install to ~/.local/bin, enable systemd --user unit
+just install    # Run check, build, install binary/unit/default config, enable & start service
+just restart    # Restart service (required after editing config.toml)
 just status     # Show service status
 just logs       # Follow journalctl --user logs
-just uninstall  # Stop/disable service and remove installed binary and unit file
+just uninstall  # Stop/disable service and remove binary and unit file (keeps config.toml)
 ```
 
-## Optional Environment Overrides
+## Configuration (`config.toml`)
 
-No config file is used. MVP defaults are `1080p` (`res=12`), `wide` (`fov=0`), `TS` over UDP port `8554`, and `yuv420p`:
+The daemon reads configuration once at startup from `~/.config/gopro-webcam-daemon/config.toml` (or `$XDG_CONFIG_HOME/gopro-webcam-daemon/config.toml`). You can override the file path with `GOPRO_CONFIG=/path/to/config.toml`.
 
-| Variable | Default | Description |
+`just install` creates this file from [config.example.toml](config.example.toml) if it does not exist yet (and preserves existing edits on reinstall). After editing the file, run:
+
+```bash
+just restart
+```
+
+Precedence: **built-in defaults** → **`config.toml`** → **environment variables**.
+
+### `[gopro]` options
+| Key | Default | Values |
 | --- | --- | --- |
-| `GOPRO_VIDEO_DEVICE` | auto-detect via sysfs | Override target `/dev/video*` device |
-| `GOPRO_RES` | `12` | Open GoPro webcam resolution enum (`12` = 1080p) |
-| `GOPRO_FOV` | `0` | Open GoPro webcam FOV enum (`0` = wide) |
-| `GOPRO_PROTOCOL` | `TS` | Open GoPro webcam protocol (`TS` or `RTSP`) |
-| `GOPRO_UDP_PORT` | `8554` | UDP port for the MPEG-TS stream |
-| `GOPRO_PIX_FMT` | `yuv420p` | Output pixel format passed to `ffmpeg` |
-| `GOPRO_KEEPALIVE_SECS` | `5` | Interval between `/gopro/camera/keep_alive` requests |
-| `RUST_LOG` | `info` | `tracing` log level filter (writes to stderr / `journalctl`) |
+| `strategy` | `"auto"` | `"auto"`, `"hero8"`, `"hero9"`, `"hero10"`, `"hero11"`, `"hero12"`, `"hero13"`, `"open_gopro"` |
+| `resolution` | `"1080p"` | `"480p"`, `"720p"`, `"1080p"`, or raw Open GoPro enum code (`4`, `7`, `12`) |
+| `fov` | `"wide"` | `"wide"`, `"narrow"`, `"superview"`, `"linear"`, or raw enum code |
+| `protocol` | `"TS"` | `"TS"` or `"RTSP"` |
+| `udp_port` | `8554` | UDP port (`> 0`) |
+| `keepalive_secs` | `5` | Interval between keep-alive requests (`> 0`) |
+
+When `strategy = "auto"`, the daemon queries `/gopro/camera/info` (falling back to `/gp/gpControl/info`) and selects a model-specific command strategy:
+- **HERO8 (`hero8`)**: legacy `/gp/gpWebcam/SETTINGS` + `/gp/gpWebcam/START` + `/gp/gpWebcam/STATUS` keep-alive.
+- **HERO9 (`hero9`)**: sets Open GoPro setting `43` (Webcam Digital Lenses) before start, runs `/gopro/webcam/start`, then applies `/gp/gpWebcam/SETTINGS?fov=...` (GoPro Connect FOV codes) after start.
+- **HERO10 / HERO11 (`hero10_11`)**: sets setting `43` before `/gopro/webcam/start`.
+- **HERO12 / HERO13 / unknown (`open_gopro_v2`)**: standard Open GoPro v2 `/gopro/webcam/start`.
+
+### `[video]` options
+| Key | Default | Values |
+| --- | --- | --- |
+| `device` | auto-detect via sysfs | Explicit `/dev/video*` path |
+| `pixel_format` | `"yuv420p"` | Output pixel format passed to `ffmpeg` |
+| `scale` | unset | Resize filter in `"WxH"` format (e.g. `"1280x720"`) |
+| `fps` | unset | Output frame rate limit (e.g. `30`) |
+| `hflip` | `false` | Horizontal flip |
+| `vflip` | `false` | Vertical flip |
+| `extra_vf` | unset | Additional `ffmpeg` `-vf` filter expression appended after built-in filters |
+
+### Environment Variable Overrides
+
+| Variable | Overrides |
+| --- | --- |
+| `GOPRO_CONFIG` | Path to TOML config file (fails fast if missing/invalid) |
+| `GOPRO_STRATEGY` | `gopro.strategy` |
+| `GOPRO_VIDEO_DEVICE` | `video.device` |
+| `GOPRO_RES` | `gopro.resolution` |
+| `GOPRO_FOV` | `gopro.fov` |
+| `GOPRO_PROTOCOL` | `gopro.protocol` |
+| `GOPRO_UDP_PORT` | `gopro.udp_port` |
+| `GOPRO_PIX_FMT` | `video.pixel_format` |
+| `GOPRO_KEEPALIVE_SECS` | `gopro.keepalive_secs` |
+| `RUST_LOG` | `tracing` log level filter (writes to stderr / `journalctl`) |

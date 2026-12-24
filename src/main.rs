@@ -2,7 +2,7 @@ use std::process::ExitCode;
 
 use gopro_webcam_daemon::config::Config;
 use gopro_webcam_daemon::daemon;
-use tracing::error;
+use tracing::{error, info};
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
@@ -13,7 +13,19 @@ async fn main() -> ExitCode {
         .with_env_filter(filter)
         .init();
 
-    let config = Config::from_env();
+    let (config, config_path) = match Config::load() {
+        Ok(result) => result,
+        Err(err) => {
+            error!(error = %err, "Failed to load configuration");
+            return ExitCode::FAILURE;
+        }
+    };
+
+    match config_path {
+        Some(path) => info!(config = %path.display(), "Loaded configuration file"),
+        None => info!("No config file found; using built-in defaults"),
+    }
+
     if let Err(err) = daemon::run(config).await {
         error!(error = %err, "Fatal daemon error");
         return ExitCode::FAILURE;

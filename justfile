@@ -3,8 +3,10 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 service_name := "gopro-webcam-daemon.service"
 bin_dir := env("HOME") / ".local/bin"
 unit_dir := env("HOME") / ".config/systemd/user"
+config_dir := env("HOME") / ".config/gopro-webcam-daemon"
 bin_path := bin_dir / "gopro-webcam-daemon"
 unit_path := unit_dir / service_name
+config_path := config_dir / "config.toml"
 
 # Verify prerequisites without modifying system state
 check:
@@ -93,13 +95,20 @@ check:
 build:
     cargo build --release
 
-# Verify prerequisites, build, install binary and systemd --user unit, and enable service
+# Verify prerequisites, build, install binary, unit and default config, and start/restart service
 install: check build
     #!/usr/bin/env bash
     set -euo pipefail
-    mkdir -p "{{bin_dir}}" "{{unit_dir}}"
+    mkdir -p "{{bin_dir}}" "{{unit_dir}}" "{{config_dir}}"
     install -m 0755 target/release/gopro-webcam-daemon "{{bin_path}}"
     install -m 0644 systemd/{{service_name}} "{{unit_path}}"
+
+    if [[ ! -f "{{config_path}}" ]]; then
+        install -m 0644 config.example.toml "{{config_path}}"
+        echo "[ok] Created default config at {{config_path}}"
+    else
+        echo "[ok] Preserved existing config at {{config_path}}"
+    fi
 
     case ":${PATH}:" in
         *":{{bin_dir}}:"*) ;;
@@ -107,10 +116,16 @@ install: check build
     esac
 
     systemctl --user daemon-reload
-    systemctl --user enable --now {{service_name}}
+    systemctl --user enable {{service_name}}
+    systemctl --user restart {{service_name}}
     systemctl --user status {{service_name}} --no-pager
 
-# Stop, disable, and remove the user service and binary
+# Restart the systemd --user service (e.g. after editing config.toml)
+restart:
+    systemctl --user restart {{service_name}}
+    systemctl --user status {{service_name}} --no-pager
+
+# Stop, disable, and remove the user service and binary (keeps config.toml)
 uninstall:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -118,6 +133,9 @@ uninstall:
     rm -f "{{unit_path}}" "{{bin_path}}"
     systemctl --user daemon-reload
     echo "Uninstalled {{service_name}} and {{bin_path}}"
+    if [[ -f "{{config_path}}" ]]; then
+        echo "Note: kept configuration file at {{config_path}}"
+    fi
 
 # Show systemd --user service status
 status:
