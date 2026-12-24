@@ -1,10 +1,10 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-service_name := "gopro-webcam-daemon.service"
+service_name := "gopro-webcam.service"
 bin_dir := env("HOME") / ".local/bin"
 unit_dir := env("HOME") / ".config/systemd/user"
-config_dir := env("HOME") / ".config/gopro-webcam-daemon"
-bin_path := bin_dir / "gopro-webcam-daemon"
+config_dir := env("HOME") / ".config/gopro-webcam"
+bin_path := bin_dir / "gopro-webcam"
 unit_path := unit_dir / service_name
 config_path := config_dir / "config.toml"
 
@@ -100,7 +100,7 @@ install: check build
     #!/usr/bin/env bash
     set -euo pipefail
     mkdir -p "{{bin_dir}}" "{{unit_dir}}" "{{config_dir}}"
-    install -m 0755 target/release/gopro-webcam-daemon "{{bin_path}}"
+    install -m 0755 target/release/gopro-webcam "{{bin_path}}"
     install -m 0644 systemd/{{service_name}} "{{unit_path}}"
 
     if [[ ! -f "{{config_path}}" ]]; then
@@ -112,7 +112,7 @@ install: check build
 
     case ":${PATH}:" in
         *":{{bin_dir}}:"*) ;;
-        *) echo "[warn] {{bin_dir}} is not in PATH. Add it to your shell profile if you want to run gopro-webcam-daemon directly." >&2 ;;
+        *) echo "[warn] {{bin_dir}} is not in PATH. Add it to your shell profile if you want to run gopro-webcam directly." >&2 ;;
     esac
 
     systemctl --user daemon-reload

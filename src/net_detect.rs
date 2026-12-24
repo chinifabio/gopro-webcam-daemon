@@ -346,7 +346,10 @@ mod tests {
         assert_eq!(derive_gopro_camera_ip(Ipv4Addr::new(172, 19, 1, 50)), None);
         assert_eq!(derive_gopro_camera_ip(Ipv4Addr::new(172, 30, 1, 50)), None);
         assert_eq!(derive_gopro_camera_ip(Ipv4Addr::new(192, 168, 1, 10)), None);
-        assert_eq!(derive_gopro_camera_ip(Ipv4Addr::new(172, 25, 123, 51)), None);
+        assert_eq!(
+            derive_gopro_camera_ip(Ipv4Addr::new(172, 25, 123, 51)),
+            None
+        );
     }
 
     #[test]

@@ -139,7 +139,10 @@ impl FfmpegProcess {
                 Ok(Ok(status)) => info!(%status, "ffmpeg exited gracefully"),
                 Ok(Err(err)) => warn!(error = %err, "Error waiting for ffmpeg after SIGTERM"),
                 Err(_) => {
-                    warn!(timeout_ms = timeout.as_millis() as u64, "ffmpeg did not exit on SIGTERM; sending SIGKILL");
+                    warn!(
+                        timeout_ms = timeout.as_millis() as u64,
+                        "ffmpeg did not exit on SIGTERM; sending SIGKILL"
+                    );
                     let _ = self.child.kill().await;
                     let _ = self.child.wait().await;
                 }

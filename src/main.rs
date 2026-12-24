@@ -1,7 +1,6 @@
 use std::process::ExitCode;
 
-use gopro_webcam_daemon::config::Config;
-use gopro_webcam_daemon::daemon;
+use gopro_webcam::{config::Config, daemon};
 use tracing::{error, info};
 use tracing_subscriber::EnvFilter;
 

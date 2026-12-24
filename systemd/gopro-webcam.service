@@ -4,7 +4,7 @@ After=network.target
 
 [Service]
 Type=simple
-ExecStart=%h/.local/bin/gopro-webcam-daemon
+ExecStart=%h/.local/bin/gopro-webcam
 Restart=on-failure
 RestartSec=2
 Environment=RUST_LOG=info

@@ -44,7 +44,7 @@ pub async fn run(config: Config) -> Result<(), Box<dyn std::error::Error + Send 
         video_hflip = config.video_hflip,
         video_vflip = config.video_vflip,
         video_extra_vf = ?config.video_extra_vf,
-        "gopro-webcam-daemon started (state=Disconnected)"
+        "gopro-webcam started (state=Disconnected)"
     );
 
     loop {
@@ -93,7 +93,10 @@ pub async fn run(config: Config) -> Result<(), Box<dyn std::error::Error + Send 
                 );
 
                 let (cfg_tx, mut cfg_rx) = oneshot::channel::<
-                    Result<(PathBuf, Arc<dyn GoProStrategy>), (Option<Arc<dyn GoProStrategy>>, String)>,
+                    Result<
+                        (PathBuf, Arc<dyn GoProStrategy>),
+                        (Option<Arc<dyn GoProStrategy>>, String),
+                    >,
                 >();
                 let api_clone = api.clone();
                 let cfg_clone = config.clone();
@@ -101,7 +104,8 @@ pub async fn run(config: Config) -> Result<(), Box<dyn std::error::Error + Send 
                 let task_cancel = cancel.clone();
 
                 tokio::spawn(async move {
-                    let result = configure_camera(&api_clone, &cfg_clone, camera_ip, task_cancel).await;
+                    let result =
+                        configure_camera(&api_clone, &cfg_clone, camera_ip, task_cancel).await;
                     let _ = cfg_tx.send(result);
                 });
 
@@ -310,7 +314,7 @@ pub async fn run(config: Config) -> Result<(), Box<dyn std::error::Error + Send 
     }
 
     monitor_cancel.cancel();
-    info!("gopro-webcam-daemon exiting cleanly");
+    info!("gopro-webcam exiting cleanly");
     Ok(())
 }
 
@@ -333,7 +337,10 @@ async fn configure_camera(
         if cancel.is_cancelled() {
             return Err((None, "cancelled".to_string()));
         }
-        match api.webcam_status_with_endpoints(camera_ip, &probe_endpoints).await {
+        match api
+            .webcam_status_with_endpoints(camera_ip, &probe_endpoints)
+            .await
+        {
             Ok(s) => {
                 info!(%camera_ip, attempt, status = ?s, "GoPro HTTP API is ready");
                 status = Some(s);
@@ -425,8 +432,7 @@ async fn configure_camera(
     )
     .map_err(|e| (Some(strategy.clone()), e.to_string()))?;
 
-    video::check_rw_access(&video_dev.path)
-        .map_err(|e| (Some(strategy.clone()), e.to_string()))?;
+    video::check_rw_access(&video_dev.path).map_err(|e| (Some(strategy.clone()), e.to_string()))?;
     info!(device = %video_dev.path.display(), name = %video_dev.name, "Selected v4l2loopback device");
 
     let params = StreamParams {

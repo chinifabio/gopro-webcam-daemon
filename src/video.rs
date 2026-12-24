@@ -132,10 +132,7 @@ pub fn discover_loopback_device(
     }
 
     let entries = fs::read_dir(sys_class_v4l_root).map_err(|e| {
-        VideoError::NotFound(format!(
-            "Cannot read {}: {e}",
-            sys_class_v4l_root.display()
-        ))
+        VideoError::NotFound(format!("Cannot read {}: {e}", sys_class_v4l_root.display()))
     })?;
 
     let mut candidates: Vec<(u8, u32, String)> = Vec::new();

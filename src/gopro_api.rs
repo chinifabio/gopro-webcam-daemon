@@ -49,8 +49,8 @@ impl std::error::Error for ApiError {}
 /// Parses camera hardware info from either `/gopro/camera/info` (root-level or
 /// nested under `"info"`) or legacy `/gp/gpControl/info`.
 pub fn parse_camera_info(body: &str) -> Result<CameraInfo, ApiError> {
-    let value: Value =
-        serde_json::from_str(body).map_err(|e| ApiError(format!("Invalid camera info JSON: {e}")))?;
+    let value: Value = serde_json::from_str(body)
+        .map_err(|e| ApiError(format!("Invalid camera info JSON: {e}")))?;
 
     let root = value.get("info").unwrap_or(&value);
 
@@ -115,7 +115,9 @@ impl GoProHttpClient {
             .map_err(|e| ApiError(format!("Reading {url} body failed: {e}")))?;
 
         if !status.is_success() {
-            return Err(ApiError(format!("GET {url} returned HTTP {status}: {body}")));
+            return Err(ApiError(format!(
+                "GET {url} returned HTTP {status}: {body}"
+            )));
         }
 
         if !body.trim().is_empty()
@@ -123,7 +125,9 @@ impl GoProHttpClient {
             && let Some(err_code) = parsed.error
             && err_code != 0
         {
-            return Err(ApiError(format!("GET {url} returned camera error {err_code}: {body}")));
+            return Err(ApiError(format!(
+                "GET {url} returned camera error {err_code}: {body}"
+            )));
         }
 
         Ok(body)

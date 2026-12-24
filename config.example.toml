@@ -1,6 +1,6 @@
-# gopro-webcam-daemon configuration
+# gopro-webcam configuration
 #
-# Default location: ~/.config/gopro-webcam-daemon/config.toml
+# Default location: ~/.config/gopro-webcam/config.toml
 # Override location with GOPRO_CONFIG=/path/to/config.toml.
 #
 # Configuration is read at startup. After making changes, run:

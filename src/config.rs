@@ -234,12 +234,12 @@ where
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
     {
-        return Some(PathBuf::from(xdg).join("gopro-webcam-daemon/config.toml"));
+        return Some(PathBuf::from(xdg).join("gopro-webcam/config.toml"));
     }
     lookup("HOME")
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
-        .map(|home| PathBuf::from(home).join(".config/gopro-webcam-daemon/config.toml"))
+        .map(|home| PathBuf::from(home).join(".config/gopro-webcam/config.toml"))
 }
 
 impl Config {
@@ -259,7 +259,10 @@ impl Config {
         let (mut cfg, loaded_path) = match explicit_path {
             Some(path) => {
                 let raw = fs::read_to_string(&path).map_err(|e| {
-                    ConfigError(format!("Failed to read GOPRO_CONFIG {}: {e}", path.display()))
+                    ConfigError(format!(
+                        "Failed to read GOPRO_CONFIG {}: {e}",
+                        path.display()
+                    ))
                 })?;
                 let parsed = Self::from_toml_str(&raw).map_err(|e| {
                     ConfigError(format!("Invalid config file {}: {e}", path.display()))
@@ -314,7 +317,9 @@ impl Config {
 
         if let Some(port) = parsed.gopro.udp_port {
             if port == 0 {
-                return Err(ConfigError("gopro.udp_port must be greater than 0".to_string()));
+                return Err(ConfigError(
+                    "gopro.udp_port must be greater than 0".to_string(),
+                ));
             }
             cfg.udp_port = port;
         }
@@ -400,7 +405,9 @@ impl Config {
         {
             match WebcamResolution::from_str_value(&raw) {
                 Ok(v) => self.res = v,
-                Err(err) => warn!(env = "GOPRO_RES", value = %raw, error = %err, "Invalid env var; keeping current value"),
+                Err(err) => {
+                    warn!(env = "GOPRO_RES", value = %raw, error = %err, "Invalid env var; keeping current value")
+                }
             }
         }
 
@@ -410,7 +417,9 @@ impl Config {
         {
             match WebcamFov::from_str_value(&raw) {
                 Ok(v) => self.fov = v,
-                Err(err) => warn!(env = "GOPRO_FOV", value = %raw, error = %err, "Invalid env var; keeping current value"),
+                Err(err) => {
+                    warn!(env = "GOPRO_FOV", value = %raw, error = %err, "Invalid env var; keeping current value")
+                }
             }
         }
 
@@ -420,7 +429,9 @@ impl Config {
         {
             match StrategySelection::from_str_value(&raw) {
                 Ok(v) => self.strategy = v,
-                Err(err) => warn!(env = "GOPRO_STRATEGY", value = %raw, error = %err, "Invalid env var; keeping current value"),
+                Err(err) => {
+                    warn!(env = "GOPRO_STRATEGY", value = %raw, error = %err, "Invalid env var; keeping current value")
+                }
             }
         }
 
@@ -512,7 +523,11 @@ where
     match trimmed.parse::<T>() {
         Ok(val) => Some(val),
         Err(_) => {
-            warn!(env = key, value = trimmed, "Invalid numeric env var; keeping current value");
+            warn!(
+                env = key,
+                value = trimmed,
+                "Invalid numeric env var; keeping current value"
+            );
             None
         }
     }
@@ -768,7 +783,10 @@ hflip = true
         assert_eq!(cfg.res, DEFAULT_RES);
         assert_eq!(cfg.strategy, DEFAULT_STRATEGY);
         assert_eq!(cfg.udp_port, DEFAULT_UDP_PORT);
-        assert_eq!(cfg.keepalive_interval, Duration::from_secs(DEFAULT_KEEPALIVE_SECS));
+        assert_eq!(
+            cfg.keepalive_interval,
+            Duration::from_secs(DEFAULT_KEEPALIVE_SECS)
+        );
         assert_eq!(cfg.video_device, None);
     }
 }

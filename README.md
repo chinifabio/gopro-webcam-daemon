@@ -1,4 +1,4 @@
-# gopro-webcam-daemon
+# Open GoPro Webcam Daemon
 
 Event-driven Linux userspace daemon (Rust, `tokio`, `rtnetlink`) that detects a GoPro connected via USB, starts its local HTTP webcam stream (1080p, wide, MPEG-TS over UDP), and pipes it to a `v4l2loopback` virtual camera via `ffmpeg`.
 
@@ -36,7 +36,7 @@ just uninstall  # Stop/disable service and remove binary and unit file (keeps co
 
 ## Configuration (`config.toml`)
 
-The daemon reads configuration once at startup from `~/.config/gopro-webcam-daemon/config.toml` (or `$XDG_CONFIG_HOME/gopro-webcam-daemon/config.toml`). You can override the file path with `GOPRO_CONFIG=/path/to/config.toml`.
+The daemon reads configuration once at startup from `~/.config/gopro-webcam/config.toml` (or `$XDG_CONFIG_HOME/gopro-webcam/config.toml`). You can override the file path with `GOPRO_CONFIG=/path/to/config.toml`.
 
 `just install` creates this file from [config.example.toml](config.example.toml) if it does not exist yet (and preserves existing edits on reinstall). After editing the file, run:
 

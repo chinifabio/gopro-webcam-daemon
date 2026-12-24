@@ -1,5 +1,5 @@
 [package]
-name = "gopro-webcam-daemon"
+name = "gopro-webcam"
 version = "0.1.0"
 edition = "2024"
 

@@ -625,10 +625,7 @@ mod tests {
             "/gopro/webcam/start?res=12&fov=4&protocol=TS&port=8554"
         );
         assert!(!linear_cmds[1].best_effort);
-        assert_eq!(
-            linear_cmds[2].path_and_query,
-            "/gp/gpWebcam/SETTINGS?fov=4"
-        );
+        assert_eq!(linear_cmds[2].path_and_query, "/gp/gpWebcam/SETTINGS?fov=4");
         assert_eq!(
             linear_cmds[2].fallback,
             Some((80, "/gp/gpWebcam/SETTINGS?fov=4".to_string()))
@@ -640,10 +637,7 @@ mod tests {
             narrow_cmds[0].path_and_query,
             "/gopro/camera/setting?setting=43&option=2"
         );
-        assert_eq!(
-            narrow_cmds[2].path_and_query,
-            "/gp/gpWebcam/SETTINGS?fov=6"
-        );
+        assert_eq!(narrow_cmds[2].path_and_query, "/gp/gpWebcam/SETTINGS?fov=6");
     }
 
     #[test]
@@ -655,7 +649,10 @@ mod tests {
         assert_eq!(cmds[1].path_and_query, "/gp/gpWebcam/START?res=1080");
         assert!(!cmds[1].best_effort);
         assert_eq!(cmds[2].path_and_query, "/gp/gpWebcam/SETTINGS?fov=6");
-        assert_eq!(strat.keep_alive_command().path_and_query, "/gp/gpWebcam/STATUS");
+        assert_eq!(
+            strat.keep_alive_command().path_and_query,
+            "/gp/gpWebcam/STATUS"
+        );
         assert_eq!(strat.stop_command().path_and_query, "/gp/gpWebcam/STOP");
     }
 

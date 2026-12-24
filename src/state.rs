@@ -107,18 +107,19 @@ pub fn transition(state: DaemonState, event: StateEvent) -> TransitionOutcome {
             should_exit: false,
             changed: true,
         },
-        (
-            DaemonState::Streaming { session, .. },
-            StateEvent::InterfaceDetached { ifindex },
-        ) if ifindex == session.ifindex => TransitionOutcome {
-            next_state: DaemonState::Teardown {
-                session,
-                reason: TeardownReason::InterfaceDetached,
-                camera_reachable: false,
-            },
-            should_exit: false,
-            changed: true,
-        },
+        (DaemonState::Streaming { session, .. }, StateEvent::InterfaceDetached { ifindex })
+            if ifindex == session.ifindex =>
+        {
+            TransitionOutcome {
+                next_state: DaemonState::Teardown {
+                    session,
+                    reason: TeardownReason::InterfaceDetached,
+                    camera_reachable: false,
+                },
+                should_exit: false,
+                changed: true,
+            }
+        }
         (DaemonState::Streaming { session, .. }, StateEvent::FfmpegExited(msg)) => {
             TransitionOutcome {
                 next_state: DaemonState::Teardown {
@@ -183,7 +184,10 @@ mod tests {
     #[test]
     fn happy_path_lifecycle() {
         let s = sample_session(7);
-        let t1 = transition(DaemonState::Disconnected, StateEvent::GoProAttached(s.clone()));
+        let t1 = transition(
+            DaemonState::Disconnected,
+            StateEvent::GoProAttached(s.clone()),
+        );
         assert!(t1.changed);
         assert!(!t1.should_exit);
         assert_eq!(t1.next_state, DaemonState::Configuring(s.clone()));
@@ -298,7 +302,11 @@ mod tests {
             video_device: PathBuf::from("/dev/video0"),
         };
         assert!(
-            !transition(streaming.clone(), StateEvent::InterfaceDetached { ifindex: 99 }).changed
+            !transition(
+                streaming.clone(),
+                StateEvent::InterfaceDetached { ifindex: 99 }
+            )
+            .changed
         );
         assert!(!transition(streaming, StateEvent::GoProAttached(sample_session(5))).changed);
     }
